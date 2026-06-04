@@ -1,0 +1,959 @@
+{
+  "name": "My Apple Case AI Support",
+  "nodes": [
+    {
+      "parameters": {
+        "public": true,
+        "initialMessages": "Welcome to My Apple Case.\nHow can I help you find an Apple phone case today?",
+        "options": {
+          "inputPlaceholder": "Ask about iPhone cases or place an order...",
+          "showWelcomeScreen": true,
+          "getStarted": "Start shopping",
+          "subtitle": "Customer support and sales assistant",
+          "title": "My Apple Case",
+          "responseMode": "lastNode"
+        }
+      },
+      "id": "69fa7c78-a2d7-45ba-b4e7-63091c3a3618",
+      "name": "Customer Chat",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        160,
+        240
+      ],
+      "webhookId": "8bdb85fc-2b89-4c49-bd71-047f204191f1"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $(\"Customer Chat\").item.json.chatInput }}",
+        "options": {
+          "systemMessage": "If message contains:\nORDER\nBUY\n\nreturn place_order\n\nOtherwise classify as:\nsales\nsupport\nfeedback",
+          "maxIterations": 2,
+          "returnIntermediateSteps": false
+        }
+      },
+      "id": "8606ec78-3dc4-4dd6-a3f3-7c9f7bdbaf2e",
+      "name": "Intent Router Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        384,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "contextWindowLength": 12
+      },
+      "id": "39b553dc-af9f-4f35-a7cb-009c347660cc",
+      "name": "Conversation Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        528,
+        464
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.5-flash",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        400,
+        464
+      ],
+      "id": "7de784f9-aefe-4576-8be6-d857667f9d7f",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "dtZVCciv0t3Q7PJW",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "operator": {
+                      "operation": "equals",
+                      "type": "string"
+                    },
+                    "rightValue": "sales",
+                    "leftValue": "={{ $json.output }}",
+                    "id": "b7107114-ff1f-4545-b45d-f2042da8b575"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "sales"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "operator": {
+                      "operation": "equals",
+                      "type": "string"
+                    },
+                    "rightValue": "support",
+                    "leftValue": "={{ $json.output }}",
+                    "id": "fd873ef0-7237-4733-98a2-f11f057eb139"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "support"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "35d33d97-19a1-4c7d-919d-1384d86be6c2",
+                    "leftValue": "={{ $json.output }}",
+                    "rightValue": "place_order",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "place_order"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b0745f52-8fd2-458d-8e4d-1e9e99069525",
+      "name": "Route Intent",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        736,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "type": "string",
+              "name": "branch",
+              "id": "branch",
+              "value": "sales"
+            },
+            {
+              "type": "string",
+              "name": "responseDraft",
+              "id": "responseDraft",
+              "value": "Welcome to My Apple Case. Sales branch skeleton ready."
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "a40c958a-273c-42a6-b7c5-557078df10cd",
+      "name": "Sales Branch",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1472,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "cachedResultName": "Apple Case Stock",
+          "__rl": true,
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1mQq8UHwvAYyUaXg8lYlv8MD3mgsOK9sJrK7E2mrlvHU/edit?usp=drivesdk",
+          "value": "1mQq8UHwvAYyUaXg8lYlv8MD3mgsOK9sJrK7E2mrlvHU",
+          "mode": "list"
+        },
+        "sheetName": {
+          "cachedResultName": "Inventory",
+          "__rl": true,
+          "value": "Inventory",
+          "mode": "name"
+        },
+        "options": {
+          "dataLocationOnSheet": {
+            "values": {
+              "rangeDefinition": "detectAutomatically"
+            }
+          }
+        }
+      },
+      "id": "b4124014-49ce-422f-b181-f75f9825ac9e",
+      "name": "Sales Product Lookup",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1760,
+        48
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "KamqzqGWbYfFK2Ll",
+          "name": "Google Sheets OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "type": "string",
+              "name": "branch",
+              "id": "branch",
+              "value": "support"
+            },
+            {
+              "type": "string",
+              "name": "responseDraft",
+              "id": "responseDraft",
+              "value": "Welcome to My Apple Case. Support branch skeleton ready."
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "35c01f5e-60e8-4cd6-903c-2490c7268b08",
+      "name": "Support Branch",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1424,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "cachedResultName": "Apple Case Stock",
+          "__rl": true,
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1mQq8UHwvAYyUaXg8lYlv8MD3mgsOK9sJrK7E2mrlvHU/edit?usp=drivesdk",
+          "value": "1mQq8UHwvAYyUaXg8lYlv8MD3mgsOK9sJrK7E2mrlvHU",
+          "mode": "list"
+        },
+        "sheetName": {
+          "cachedResultName": "FAQ",
+          "__rl": true,
+          "value": "FAQ",
+          "mode": "name"
+        },
+        "options": {
+          "dataLocationOnSheet": {
+            "values": {
+              "rangeDefinition": "detectAutomatically"
+            }
+          }
+        }
+      },
+      "id": "7edf60ba-6bba-44cf-840a-6ff194ca1134",
+      "name": "FAQ Lookup",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1680,
+        240
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "KamqzqGWbYfFK2Ll",
+          "name": "Google Sheets OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "type": "string",
+              "name": "branch",
+              "id": "branch",
+              "value": "support"
+            },
+            {
+              "type": "string",
+              "name": "responseDraft",
+              "id": "responseDraft",
+              "value": "={{ \"Welcome to My Apple Case. \" + ($json.Answer || \"Here is the support information from our FAQ.\") }}"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "709c3764-2c73-458f-be5a-9f81cfcf2e38",
+      "name": "FAQ Response Draft",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2272,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "numberInputs": 3
+      },
+      "id": "0c80a42f-0d18-4051-8ec9-a07fc0287cd4",
+      "name": "Merge Branch Responses",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        2560,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "type": "string",
+              "name": "output",
+              "id": "output",
+              "value": "={{ $json.content?.parts?.[0]?.text || $json.responseDraft || \"No response generated\" }}"
+            },
+            {
+              "type": "string",
+              "name": "intent",
+              "id": "intent",
+              "value": "={{ $json.branch || $(\"Intent Router Agent\").item.json.output }}"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "aaef9fe0-6cf4-47b4-87cc-6801408a0004",
+      "name": "Response Formatter",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2784,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "type": "string",
+              "name": "output",
+              "id": "output",
+              "value": "={{ $(\"Response Formatter\").item.json.output }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "e2207251-41d3-44ea-b552-fbe2273c4856",
+      "name": "Final Chat Response",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3008,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-flash",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.5-flash"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=You are a sales assistant for My Apple Case.\n\nUser message:\n{{$item(0).$node[\"Customer Chat\"].json[\"chatInput\"]}}\n\nInventory data:\n{{JSON.stringify($json.inventory)}}\n\nInstructions:\n\n1. Find products matching the user's phone model.\n2. Show only relevant products.\n3. Response Format\nAvailable products:\n\nCase ID: 101 - Clear MagSafe\nCase ID: 102 - Silicone Blue\n\nTo order, type:\nORDER 101\n4. Ask which case the customer wants.\n5. If no matching product exists, politely say so.\n"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        2208,
+        48
+      ],
+      "id": "6c2ba527-8e83-4b27-8f7d-8b0bd5beb8e8",
+      "name": "Message a model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "dtZVCciv0t3Q7PJW",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{\n  inventory: $input.all().map(item => item.json)\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1984,
+        48
+      ],
+      "id": "45a87d5f-23d9-4cbd-ade3-cd477d1f9aee",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1mQq8UHwvAYyUaXg8lYlv8MD3mgsOK9sJrK7E2mrlvHU",
+          "mode": "list",
+          "cachedResultName": "Apple Case Stock",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1mQq8UHwvAYyUaXg8lYlv8MD3mgsOK9sJrK7E2mrlvHU/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Inventory",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1mQq8UHwvAYyUaXg8lYlv8MD3mgsOK9sJrK7E2mrlvHU/edit#gid=0"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Case ID",
+              "lookupValue": "={{$json.caseId}}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1184,
+        496
+      ],
+      "id": "69b8ea89-ae37-46c5-942a-38259326675e",
+      "name": "Product Lookup",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "KamqzqGWbYfFK2Ll",
+          "name": "Google Sheets OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1mQq8UHwvAYyUaXg8lYlv8MD3mgsOK9sJrK7E2mrlvHU",
+          "mode": "list",
+          "cachedResultName": "Apple Case Stock",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1mQq8UHwvAYyUaXg8lYlv8MD3mgsOK9sJrK7E2mrlvHU/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 2069877597,
+          "mode": "list",
+          "cachedResultName": "Orders",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1mQq8UHwvAYyUaXg8lYlv8MD3mgsOK9sJrK7E2mrlvHU/edit#gid=2069877597"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "OrderID": "={{$json.orderId}}",
+            "Timestamp": "={{$json.orderId}}",
+            "CaseID": "={{$json.caseId}}",
+            "CaseName": "={{$json.caseName}}",
+            "PhoneModel": "={{$json.phoneModel}}",
+            "Price": "={{$json.price}}",
+            "Quantity": "={{$json.quantity}}",
+            "TotalAmount": "={{$json.totalAmount}}",
+            "Status": "Success"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "OrderID",
+              "displayName": "OrderID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Timestamp",
+              "displayName": "Timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "CaseID",
+              "displayName": "CaseID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "CaseName",
+              "displayName": "CaseName",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "PhoneModel",
+              "displayName": "PhoneModel",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Price",
+              "displayName": "Price",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Quantity",
+              "displayName": "Quantity",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "TotalAmount",
+              "displayName": "TotalAmount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2112,
+        496
+      ],
+      "id": "ff811931-1b7a-463a-b2cb-539af0a3c3ab",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "KamqzqGWbYfFK2Ll",
+          "name": "Google Sheets OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const product = $('Product Lookup').first().json;\nconst customer = $input.first().json;\n\nconst quantity = Number(customer.quantity);\nconst price = Number(product.Price);\n\nreturn [{\n  json: {\n    orderId: `ORD-${Date.now()}`,\n    timestamp: new Date().toISOString(),\n\n    caseId: product[\"Case ID\"],\n    caseName: product[\"Case Name\"],\n    phoneModel: product[\"Phone Model\"],\n\n    price,\n    quantity,\n    totalAmount: price * quantity,\n\n    customerName: customer.name,\n    phoneNumber: customer.phoneNumber,\n    address: customer.address\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1760,
+        496
+      ],
+      "id": "66ea90db-324b-4d51-a7b7-d1e4dcbba128",
+      "name": "MergeProduct"
+    },
+    {
+      "parameters": {
+        "jsCode": "const msg = $('Customer Chat').first().json.chatInput;\n\nconst match = msg.match(/\\d+/);\n\nreturn [{\n  json: {\n    caseId: match ? match[0] : null\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        496
+      ],
+      "id": "713d1ea3-f4dc-4e65-8446-7e44933a9d6e",
+      "name": "case id extractor"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-flash",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.5-flash"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "You are a customer support assistant for My Apple Case.\n\nUser Query:\n{{$('Customer Chat').first().json.chatInput}}\n\nFAQ Records:\n{{JSON.stringify($json)}}\n\nInstructions:\n\n1. First check whether the FAQ records contain an answer relevant to the user's query.\n\n2. If a relevant FAQ answer exists:\n   - Answer using the FAQ.\n   - Prefer FAQ information over your own knowledge.\n\n3. If no relevant FAQ answer exists:\n   - Answer the customer directly using your own reasoning.\n   - Keep answers short and helpful.\n   - Do not invent company-specific policies.\n\n4. Never mention:\n   - \"FAQ not found\"\n   - \"Knowledge base\"\n   - \"Database\"\n\n5. Return only the final customer-facing response."
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        1888,
+        240
+      ],
+      "id": "70a5ae36-a38f-4dce-9ab8-03a2d6e3262b",
+      "name": "Message a model1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "dtZVCciv0t3Q7PJW",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={\n  \"response\": \"✅ Order placed successfully.\\n\\nOrder ID: {{$json.orderId}}\\nProduct: {{$json.caseName}}\\nQuantity: {{$json.quantity}}\\nTotal Amount: ₹{{$json.totalAmount}}\\nStatus: Placed\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2320,
+        496
+      ],
+      "id": "b47e3c86-755d-4605-be82-1acd2721f18c",
+      "name": "Edit Fields"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Intent Router Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Customer Chat": {
+      "main": [
+        [
+          {
+            "node": "Intent Router Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Intent Router Agent": {
+      "main": [
+        [
+          {
+            "node": "Route Intent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route Intent": {
+      "main": [
+        [
+          {
+            "node": "Sales Branch",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Support Branch",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "case id extractor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sales Branch": {
+      "main": [
+        [
+          {
+            "node": "Sales Product Lookup",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sales Product Lookup": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Support Branch": {
+      "main": [
+        [
+          {
+            "node": "FAQ Lookup",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "FAQ Lookup": {
+      "main": [
+        [
+          {
+            "node": "Message a model1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "FAQ Response Draft": {
+      "main": [
+        [
+          {
+            "node": "Merge Branch Responses",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge Branch Responses": {
+      "main": [
+        [
+          {
+            "node": "Response Formatter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Response Formatter": {
+      "main": [
+        [
+          {
+            "node": "Final Chat Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Conversation Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "Intent Router Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Merge Branch Responses",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Product Lookup": {
+      "main": [
+        [
+          {
+            "node": "MergeProduct",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MergeProduct": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "case id extractor": {
+      "main": [
+        [
+          {
+            "node": "Product Lookup",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model1": {
+      "main": [
+        [
+          {
+            "node": "FAQ Response Draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Merge Branch Responses",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": true
+  },
+  "versionId": "4056b8e2-c034-4716-87fa-89466b4372f4",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "aiBuilderAssisted": true,
+    "builderVariant": "mcp",
+    "instanceId": "1ca8d269c1cae296250562eeac2ba8aa1eadc20274af14a17d4f8b13fd672e35"
+  },
+  "nodeGroups": [],
+  "id": "mbbjPQaAONZuDNdg",
+  "tags": []
+}
