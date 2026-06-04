@@ -1,4 +1,4 @@
-# My Apple Case AI Support Assistant
+# My Apple Case Ecommerce Assistant
 
 ## Overview
 
